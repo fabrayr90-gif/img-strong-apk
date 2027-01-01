@@ -1,0 +1,1111 @@
+```html
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Img Strong | محرر الصور والنصوص</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Arabic Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Amiri:ital,wght@0,400;0,700;1,400&family=Cairo:wght@400;600;700;900&family=Changa:wght@400;600;700&family=Lalezar&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <!-- Fabric.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bgMain: '#0d1117',
+                        bgPanel: '#161b22',
+                        bgCard: '#1c2128',
+                        borderCol: '#30363d',
+                        cyanMain: '#00d4ff',
+                        cyanSky: '#38bdf8',
+                    },
+                    fontFamily: {
+                        cairo: ['Cairo', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        body {
+            background-color: #0d1117;
+            color: #e6edf3;
+            font-family: 'Cairo', sans-serif;
+            margin: 0;
+            padding: 0;
+            height: 100dvh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+
+        /* Allow text selection inside inputs/textareas */
+        input, textarea {
+            user-select: text !important;
+            -webkit-user-select: text !important;
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        .checkerboard {
+            background-image:
+                linear-gradient(45deg, #21262d 25%, transparent 25%),
+                linear-gradient(-45deg, #21262d 25%, transparent 25%),
+                linear-gradient(45deg, transparent 75%, #21262d 75%),
+                linear-gradient(-45deg, transparent 75%, #21262d 75%);
+            background-size: 20px 20px;
+            background-position: 0 0, 0 10px, 10px -10px, -10px 0px;
+        }
+
+        .grid-overlay {
+            background-image:
+                linear-gradient(to right, rgba(0, 212, 255, 0.25) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(0, 212, 255, 0.25) 1px, transparent 1px);
+            background-size: 20% 20%;
+        }
+
+        input[type="range"] {
+            -webkit-appearance: none;
+            background: #30363d;
+            height: 6px;
+            border-radius: 6px;
+            outline: none;
+        }
+        input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: #00d4ff;
+            cursor: pointer;
+            border: 2px solid #0d1117;
+            box-shadow: 0 0 8px rgba(0, 212, 255, 0.7);
+        }
+
+        .nav-tab.active {
+            color: #00d4ff;
+        }
+        .nav-tab.active .tab-pill {
+            background: rgba(0, 212, 255, 0.14);
+            border-color: rgba(0, 212, 255, 0.45);
+            box-shadow: 0 0 12px rgba(0, 212, 255, 0.15);
+        }
+
+        .tool-chip {
+            background: #1c2128;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 8px 12px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            gap: 4px;
+            min-width: 66px;
+            font-size: 11px;
+            font-weight: 600;
+            color: #c9d1d9;
+            transition: all 0.15s ease;
+            flex-shrink: 0;
+        }
+        .tool-chip:active {
+            transform: scale(0.94);
+            border-color: #00d4ff;
+            color: #00d4ff;
+        }
+        .tool-chip i {
+            font-size: 16px;
+            color: #38bdf8;
+        }
+
+        canvas {
+            touch-action: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ============================================
+         1. TOP TOOLBAR
+    ============================================= -->
+    <header class="h-14 bg-bgPanel border-b border-borderCol px-2 flex items-center justify-between shrink-0 z-30">
+        <!-- Right (in RTL): New, Save/Export, Layers -->
+        <div class="flex items-center gap-1.5">
+            <button onclick="newProject()" title="مشروع جديد" class="w-9 h-9 rounded-xl bg-bgCard border border-borderCol hover:border-cyanMain active:scale-95 transition flex items-center justify-center text-cyanSky">
+                <i class="fa-solid fa-plus text-sm"></i>
+            </button>
+            <button onclick="openExportModal()" title="حفظ وتصدير 4K" class="w-9 h-9 rounded-xl bg-gradient-to-br from-cyanMain to-cyanSky text-bgMain active:scale-95 transition flex items-center justify-center shadow-lg shadow-cyanMain/25">
+                <i class="fa-solid fa-floppy-disk text-sm"></i>
+            </button>
+            <button onclick="toggleLayersModal(true)" title="الطبقات" class="w-9 h-9 rounded-xl bg-bgCard border border-borderCol hover:border-cyanMain active:scale-95 transition flex items-center justify-center text-cyanMain relative">
+                <i class="fa-solid fa-layer-group text-sm"></i>
+                <span id="layers-badge" class="absolute -top-1 -right-1 bg-cyanMain text-bgMain text-[9px] font-bold w-4 h-4 rounded-full flex items-center justify-center">0</span>
+            </button>
+        </div>
+
+        <!-- Center Branding Logo: Img Strong -->
+        <div class="flex items-center gap-1.5 font-extrabold text-sm tracking-wide" dir="ltr">
+            <i class="fa-solid fa-bolt text-cyanMain text-xs"></i>
+            <span class="text-white">Img</span>
+            <span class="text-cyanMain">Strong</span>
+            <span class="text-[9px] bg-cyanMain/15 text-cyanSky border border-cyanMain/30 px-1.5 py-0.5 rounded-md">2027</span>
+        </div>
+
+        <!-- Left (in RTL): Undo, Redo, Grid, Zoom -->
+        <div class="flex items-center gap-1">
+            <button onclick="undoAction()" title="تراجع" class="w-8 h-8 rounded-lg bg-bgCard border border-borderCol active:scale-95 flex items-center justify-center text-gray-300">
+                <i class="fa-solid fa-rotate-right text-xs"></i>
+            </button>
+            <button onclick="redoAction()" title="إعادة" class="w-8 h-8 rounded-lg bg-bgCard border border-borderCol active:scale-95 flex items-center justify-center text-gray-300">
+                <i class="fa-solid fa-rotate-left text-xs"></i>
+            </button>
+            <button id="grid-btn" onclick="toggleGrid()" title="الشبكة" class="w-8 h-8 rounded-lg bg-bgCard border border-borderCol active:scale-95 flex items-center justify-center text-gray-300">
+                <i class="fa-solid fa-border-all text-xs"></i>
+            </button>
+            <button id="zoom-btn" onclick="toggleZoomMode()" title="تكبير/تصغير" class="w-8 h-8 rounded-lg bg-bgCard border border-borderCol active:scale-95 flex items-center justify-center text-gray-300">
+                <i class="fa-solid fa-magnifying-glass-plus text-xs"></i>
+            </button>
+        </div>
+    </header>
+
+    <!-- ============================================
+         2. CENTRAL CANVAS AREA
+    ============================================= -->
+    <main class="flex-1 relative flex items-center justify-center overflow-hidden bg-bgMain p-3">
+        <div id="canvas-outer" class="relative flex items-center justify-center w-full h-full">
+            <div id="canvas-container" class="checkerboard rounded-lg overflow-hidden border border-borderCol shadow-2xl relative transition-transform duration-150">
+                <canvas id="c"></canvas>
+                <div id="grid-layer" class="hidden absolute inset-0 pointer-events-none grid-overlay"></div>
+            </div>
+        </div>
+
+        <!-- Floating Quick Edit Pill -->
+        <div id="floating-bar" class="hidden absolute top-2 left-1/2 -translate-x-1/2 bg-bgPanel/95 backdrop-blur-md border border-cyanMain/40 rounded-full px-3 py-1 flex items-center gap-2 shadow-xl z-20">
+            <button onclick="openTextModal(false)" id="quick-edit-text-btn" title="تعديل النص" class="w-7 h-7 rounded-full hover:bg-bgCard text-cyanMain flex items-center justify-center"><i class="fa-solid fa-pen text-xs"></i></button>
+            <button onclick="duplicateSelected()" title="نسخ" class="w-7 h-7 rounded-full hover:bg-bgCard text-cyanSky flex items-center justify-center"><i class="fa-regular fa-copy text-xs"></i></button>
+            <button onclick="rotateSelected(90)" title="تدوير 90°" class="w-7 h-7 rounded-full hover:bg-bgCard text-cyanSky flex items-center justify-center"><i class="fa-solid fa-rotate text-xs"></i></button>
+            <button onclick="bringForward()" title="للأمام" class="w-7 h-7 rounded-full hover:bg-bgCard text-gray-200 flex items-center justify-center"><i class="fa-solid fa-arrow-up text-xs"></i></button>
+            <button onclick="sendBackward()" title="للخلف" class="w-7 h-7 rounded-full hover:bg-bgCard text-gray-200 flex items-center justify-center"><i class="fa-solid fa-arrow-down text-xs"></i></button>
+            <div class="w-px h-4 bg-borderCol"></div>
+            <button onclick="deleteSelected()" title="حذف" class="w-7 h-7 rounded-full hover:bg-red-900/50 text-red-400 flex items-center justify-center"><i class="fa-solid fa-trash-can text-xs"></i></button>
+        </div>
+
+        <!-- Zoom Indicator -->
+        <div id="zoom-indicator" class="hidden absolute bottom-2 left-1/2 -translate-x-1/2 bg-bgPanel/95 border border-cyanMain/50 rounded-full px-3 py-1 text-[11px] font-bold text-cyanMain z-20 flex items-center gap-2">
+            <span>التكبير: <span id="zoom-val">100%</span></span>
+            <button onclick="adjustZoom(0.2)" class="px-2 py-0.5 bg-bgCard rounded">+</button>
+            <button onclick="adjustZoom(-0.2)" class="px-2 py-0.5 bg-bgCard rounded">-</button>
+            <button onclick="resetZoom()" class="px-2 py-0.5 bg-cyanMain text-bgMain rounded">إعادة</button>
+        </div>
+    </main>
+
+    <!-- ============================================
+         3. SUB-TOOL CONTROLS DRAWER
+    ============================================= -->
+    <section id="subtool-drawer" class="bg-bgPanel border-t border-borderCol shrink-0 z-20">
+        <!-- Dynamic sub-control slider/picker bar -->
+        <div id="control-box" class="hidden px-3 py-2 border-b border-borderCol bg-bgCard/90 flex items-center justify-between gap-3">
+            <div class="flex-1" id="control-content"></div>
+            <button onclick="closeControlBox()" class="w-7 h-7 rounded-lg bg-bgPanel border border-borderCol text-cyanMain flex items-center justify-center shrink-0">
+                <i class="fa-solid fa-check text-xs"></i>
+            </button>
+        </div>
+
+        <!-- TAB 1: TEXT -->
+        <div id="panel-text" class="tab-panel p-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="openTextModal(true)" class="tool-chip border-cyanMain/50 text-cyanMain"><i class="fa-solid fa-plus"></i><span>إضافة نص</span></button>
+            <button onclick="openTextModal(false)" class="tool-chip"><i class="fa-solid fa-pen-to-square"></i><span>تعديل</span></button>
+            <button onclick="openFontControl()" class="tool-chip"><i class="fa-solid fa-font"></i><span>الخط</span></button>
+            <button onclick="openColorControl('لون النص', v => setActiveTextProp('fill', v))" class="tool-chip"><i class="fa-solid fa-palette"></i><span>اللون</span></button>
+            <button onclick="openSliderControl('حجم الخط', 16, 180, getActiveProp('fontSize', 72), v => setActiveTextProp('fontSize', parseInt(v)))" class="tool-chip"><i class="fa-solid fa-text-height"></i><span>الحجم</span></button>
+            <button onclick="openSliderControl('تدوير', -180, 180, getActiveProp('angle', 0), v => setActiveProp('angle', parseInt(v)))" class="tool-chip"><i class="fa-solid fa-rotate"></i><span>تدوير</span></button>
+            <button onclick="openSliderControl('ميلان / إمالة', -45, 45, getActiveProp('skewX', 0), v => setActiveProp('skewX', parseInt(v)))" class="tool-chip"><i class="fa-solid fa-italic"></i><span>ميلان</span></button>
+            <button onclick="openShadowControl()" class="tool-chip"><i class="fa-solid fa-sun"></i><span>ظل</span></button>
+            <button onclick="openStrokeControl()" class="tool-chip"><i class="fa-solid fa-border-style"></i><span>خط محيط</span></button>
+            <button onclick="duplicateSelected()" class="tool-chip"><i class="fa-regular fa-copy"></i><span>نسخ</span></button>
+            <button onclick="deleteSelected()" class="tool-chip"><i class="fa-solid fa-trash text-red-400"></i><span>حذف</span></button>
+        </div>
+
+        <!-- TAB 2: ELEMENTS -->
+        <div id="panel-elements" class="tab-panel hidden p-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <label class="tool-chip cursor-pointer border-cyanMain/50 text-cyanMain">
+                <i class="fa-solid fa-image"></i><span>إضافة صورة</span>
+                <input type="file" accept="image/*" class="hidden" onchange="importOverlayImage(event)">
+            </label>
+            <button onclick="openShapesControl()" class="tool-chip"><i class="fa-solid fa-shapes"></i><span>أشكال</span></button>
+            <button onclick="openEmojiControl()" class="tool-chip"><i class="fa-regular fa-face-smile"></i><span>إيموجي</span></button>
+            <button id="brush-toggle-btn" onclick="toggleBrushMode()" class="tool-chip"><i class="fa-solid fa-paintbrush"></i><span>فرشاة رسم</span></button>
+            <button onclick="openBrushControl()" class="tool-chip"><i class="fa-solid fa-sliders"></i><span>إعداد الفرشاة</span></button>
+            <button onclick="openColorControl('لون الشكل', v => setActiveProp('fill', v))" class="tool-chip"><i class="fa-solid fa-fill"></i><span>لون العنصر</span></button>
+        </div>
+
+        <!-- TAB 3: BACKGROUND -->
+        <div id="panel-bg" class="tab-panel hidden p-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="openColorControl('لون الخلفية', v => setCanvasBgColor(v))" class="tool-chip"><i class="fa-solid fa-fill-drip"></i><span>لون</span></button>
+            <button onclick="setTransparentBg()" class="tool-chip"><i class="fa-solid fa-chess-board"></i><span>شفاف PNG</span></button>
+            <button onclick="openSizePresetsControl()" class="tool-chip"><i class="fa-solid fa-expand"></i><span>الأبعاد</span></button>
+            <label class="tool-chip cursor-pointer">
+                <i class="fa-regular fa-images"></i><span>صورة خلفية</span>
+                <input type="file" accept="image/*" class="hidden" onchange="importBackgroundImage(event)">
+            </label>
+            <button onclick="openBgRemoverHelper()" class="tool-chip border-cyanMain/40"><i class="fa-solid fa-eraser text-cyanMain"></i><span>حذف الخلفية</span></button>
+        </div>
+
+        <!-- TAB 4: FILTERS (10 working filters) -->
+        <div id="panel-filters" class="tab-panel hidden p-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="applyPresetFilter('none')" class="tool-chip"><i class="fa-solid fa-ban"></i><span>أصلي</span></button>
+            <button onclick="applyPresetFilter('gray')" class="tool-chip"><i class="fa-solid fa-circle-half-stroke"></i><span>أبيض وأسود</span></button>
+            <button onclick="applyPresetFilter('sepia')" class="tool-chip"><i class="fa-solid fa-sun"></i><span>سيبيا</span></button>
+            <button onclick="applyPresetFilter('vintage')" class="tool-chip"><i class="fa-solid fa-camera-retro"></i><span>عتيق</span></button>
+            <button onclick="applyPresetFilter('invert')" class="tool-chip"><i class="fa-solid fa-retweet"></i><span>عكس ألوان</span></button>
+            <button onclick="openImageAdjust('brightness', 'السطوع', -0.5, 0.5, 0)" class="tool-chip"><i class="fa-solid fa-lightbulb"></i><span>السطوع</span></button>
+            <button onclick="openImageAdjust('contrast', 'التباين', -0.5, 0.5, 0)" class="tool-chip"><i class="fa-solid fa-adjust"></i><span>التباين</span></button>
+            <button onclick="openImageAdjust('saturation', 'التشبع', -1, 1, 0)" class="tool-chip"><i class="fa-solid fa-droplet"></i><span>التشبع</span></button>
+            <button onclick="openImageAdjust('blur', 'ضبابية', 0, 0.6, 0)" class="tool-chip"><i class="fa-solid fa-cloud"></i><span>ضبابية</span></button>
+            <button onclick="applyPresetFilter('warm')" class="tool-chip"><i class="fa-solid fa-fire text-orange-400"></i><span>دافئ</span></button>
+            <button onclick="applyPresetFilter('cool')" class="tool-chip"><i class="fa-solid fa-snowflake text-cyanSky"></i><span>بارد</span></button>
+        </div>
+
+        <!-- TAB 5: TEMPLATES -->
+        <div id="panel-templates" class="tab-panel hidden p-2 flex items-center gap-2 overflow-x-auto no-scrollbar">
+            <button onclick="loadTemplate('thumbnail')" class="tool-chip"><i class="fa-brands fa-youtube text-red-400"></i><span>مصغرة 16:9</span></button>
+            <button onclick="loadTemplate('quote')" class="tool-chip"><i class="fa-solid fa-quote-right"></i><span>اقتباس 1:1</span></button>
+            <button onclick="loadTemplate('story')" class="tool-chip"><i class="fa-solid fa-mobile-screen"></i><span>ستوري 9:16</span></button>
+            <button onclick="loadTemplate('post45')" class="tool-chip"><i class="fa-solid fa-image"></i><span>بوست 4:5</span></button>
+        </div>
+    </section>
+
+    <!-- ============================================
+         4. BOTTOM NAVIGATION BAR (5 Tabs)
+    ============================================= -->
+    <nav class="h-14 bg-bgPanel border-t border-borderCol flex items-center justify-around px-1 shrink-0 z-30">
+        <button onclick="switchMainTab('text', this)" class="nav-tab active flex flex-col items-center justify-center gap-0.5 flex-1 text-gray-400">
+            <div class="tab-pill w-10 h-6 rounded-full border border-transparent flex items-center justify-center font-extrabold text-sm">A</div>
+            <span class="text-[10px] font-bold">النص</span>
+        </button>
+        <button onclick="switchMainTab('elements', this)" class="nav-tab flex flex-col items-center justify-center gap-0.5 flex-1 text-gray-400">
+            <div class="tab-pill w-10 h-6 rounded-full border border-transparent flex items-center justify-center"><i class="fa-solid fa-shapes text-xs"></i></div>
+            <span class="text-[10px] font-bold">عناصر</span>
+        </button>
+        <button onclick="switchMainTab('bg', this)" class="nav-tab flex flex-col items-center justify-center gap-0.5 flex-1 text-gray-400">
+            <div class="tab-pill w-10 h-6 rounded-full border border-transparent flex items-center justify-center"><i class="fa-solid fa-layer-group text-xs"></i></div>
+            <span class="text-[10px] font-bold">الخلفية</span>
+        </button>
+        <button onclick="switchMainTab('filters', this)" class="nav-tab flex flex-col items-center justify-center gap-0.5 flex-1 text-gray-400">
+            <div class="tab-pill w-10 h-6 rounded-full border border-transparent flex items-center justify-center"><i class="fa-solid fa-wand-magic-sparkles text-xs"></i></div>
+            <span class="text-[10px] font-bold">فلاتر</span>
+        </button>
+        <button onclick="switchMainTab('templates', this)" class="nav-tab flex flex-col items-center justify-center gap-0.5 flex-1 text-gray-400">
+            <div class="tab-pill w-10 h-6 rounded-full border border-transparent flex items-center justify-center"><i class="fa-solid fa-table-cells-large text-xs"></i></div>
+            <span class="text-[10px] font-bold">القوالب</span>
+        </button>
+    </nav>
+
+    <!-- ============================================
+         5. DEVELOPER CREDITS FOOTER
+    ============================================= -->
+    <footer class="bg-bgMain border-t border-borderCol py-1 px-2 text-center text-[10px] text-cyanSky shrink-0 z-30" dir="ltr">
+        <strong>Img Strong</strong> | Developer: ahmed abd adbull | v2027 (نسخة كاملة)
+    </footer>
+
+    <!-- ============================================
+         6. RELIABLE ANDROID KEYBOARD TEXT MODAL
+    ============================================= -->
+    <div id="text-editor-modal" class="hidden fixed inset-0 bg-black/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-bgPanel border border-cyanMain/50 w-full max-w-sm rounded-2xl p-4 space-y-3 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-borderCol pb-2">
+                <h3 id="text-modal-title" class="font-bold text-sm text-cyanMain flex items-center gap-2">
+                    <i class="fa-solid fa-keyboard"></i> كتابة / تعديل النص
+                </h3>
+                <button onclick="closeTextModal()" class="text-gray-400 hover:text-white w-8 h-8 rounded-lg bg-bgCard flex items-center justify-center">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <textarea id="modal-text-input" rows="3" placeholder="اكتب النص هنا..." class="w-full bg-bgMain border border-borderCol focus:border-cyanMain rounded-xl p-3 text-white text-base outline-none resize-none" dir="rtl"></textarea>
+            <div class="flex gap-2">
+                <button onclick="confirmTextModal()" class="flex-1 bg-gradient-to-l from-cyanMain to-cyanSky text-bgMain font-extrabold py-2.5 rounded-xl text-sm active:scale-95 transition">
+                    تأكيد وحفظ
+                </button>
+                <button onclick="closeTextModal()" class="px-4 bg-bgCard border border-borderCol text-gray-300 font-bold py-2.5 rounded-xl text-sm">
+                    إلغاء
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         7. LAYERS MANAGER MODAL
+    ============================================= -->
+    <div id="layers-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center">
+        <div class="bg-bgPanel border border-borderCol w-full sm:w-96 max-h-[75vh] rounded-t-2xl sm:rounded-2xl flex flex-col overflow-hidden shadow-2xl">
+            <div class="p-3 border-b border-borderCol flex items-center justify-between">
+                <h3 class="font-bold text-sm text-cyanMain flex items-center gap-2"><i class="fa-solid fa-layer-group"></i> إدارة الطبقات</h3>
+                <button onclick="toggleLayersModal(false)" class="w-8 h-8 rounded-lg bg-bgCard text-gray-300 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div id="layers-list" class="p-2 overflow-y-auto flex-1 space-y-1.5"></div>
+        </div>
+    </div>
+
+    <!-- ============================================
+         8. EXPORT 4K MODAL
+    ============================================= -->
+    <div id="export-modal" class="hidden fixed inset-0 bg-black/75 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+        <div class="bg-bgPanel border border-borderCol w-full max-w-sm rounded-2xl p-4 space-y-4 shadow-2xl">
+            <div class="flex items-center justify-between border-b border-borderCol pb-2">
+                <h3 class="font-bold text-sm text-cyanMain"><i class="fa-solid fa-download ml-1"></i> حفظ وتصدير الصورة</h3>
+                <button onclick="document.getElementById('export-modal').classList.add('hidden')" class="text-gray-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <div class="space-y-3 text-xs">
+                <div>
+                    <label class="text-gray-400 block mb-1">صيغة الملف</label>
+                    <select id="export-format" class="w-full bg-bgCard border border-borderCol rounded-xl p-2.5 text-white outline-none focus:border-cyanMain">
+                        <option value="png">PNG (يدعم الشفافية وأعلى دقة)</option>
+                        <option value="jpeg">JPG (حجم أصغر للمشاركة)</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="text-gray-400 block mb-1">دقة الجودة (Resolution)</label>
+                    <select id="export-scale" class="w-full bg-bgCard border border-borderCol rounded-xl p-2.5 text-white outline-none focus:border-cyanMain">
+                        <option value="1">قياسي (1x - HD)</option>
+                        <option value="2">عالي (2x - 2K)</option>
+                        <option value="3">عالي جداً (3x)</option>
+                        <option value="4" selected>فائق الدقة (4x - 4K Ultra HD)</option>
+                    </select>
+                </div>
+            </div>
+            <button onclick="executeExport()" class="w-full bg-gradient-to-l from-cyanMain to-cyanSky text-bgMain font-extrabold py-3 rounded-xl text-sm active:scale-95 transition shadow-lg shadow-cyanMain/25">
+                حفظ إلى المعرض الآن
+            </button>
+        </div>
+    </div>
+
+    <!-- TOAST MESSAGE -->
+    <div id="toast" class="fixed top-16 left-1/2 -translate-x-1/2 bg-cyanMain text-bgMain font-bold px-4 py-1.5 rounded-full text-xs shadow-xl opacity-0 pointer-events-none transition-opacity duration-200 z-[60]">
+        تم التنفيذ
+    </div>
+
+    <script>
+        // ==========================================
+        // 1. INITIALIZE FABRIC.JS CANVAS
+        // ==========================================
+        let canvas = null;
+        let undoStack = [];
+        let redoStack = [];
+        let isRestoring = false;
+        let currentZoom = 1;
+        let isAddingNewText = false;
+
+        function initCanvas() {
+            if (typeof fabric === 'undefined') {
+                showToast('تعذّر تحميل مكتبة الرسم - تأكد من الإنترنت');
+                return;
+            }
+            canvas = new fabric.Canvas('c', {
+                backgroundColor: '#161b22',
+                preserveObjectStacking: true,
+                selectionColor: 'rgba(0, 212, 255, 0.15)',
+                selectionBorderColor: '#00d4ff',
+                selectionLineWidth: 2
+            });
+
+            fabric.Object.prototype.set({
+                transparentCorners: false,
+                cornerColor: '#00d4ff',
+                cornerStrokeColor: '#0d1117',
+                borderColor: '#38bdf8',
+                cornerSize: 16,
+                padding: 6,
+                cornerStyle: 'circle'
+            });
+
+            setCanvasSize(1080, 1080);
+
+            // Events
+            canvas.on('object:added', saveState);
+            canvas.on('object:modified', saveState);
+            canvas.on('object:removed', saveState);
+
+            const floatingBar = document.getElementById('floating-bar');
+            const quickEditBtn = document.getElementById('quick-edit-text-btn');
+
+            function updateFloatingBar() {
+                const obj = canvas.getActiveObject();
+                if (!obj) {
+                    floatingBar.classList.add('hidden');
+                    return;
+                }
+                floatingBar.classList.remove('hidden');
+                if (obj.type === 'i-text' || obj.type === 'text') {
+                    quickEditBtn.classList.remove('hidden');
+                } else {
+                    quickEditBtn.classList.add('hidden');
+                }
+            }
+            canvas.on('selection:created', updateFloatingBar);
+            canvas.on('selection:updated', updateFloatingBar);
+            canvas.on('selection:cleared', updateFloatingBar);
+
+            // Double tap / double click on text opens the reliable keyboard modal
+            canvas.on('mouse:dblclick', function(opt) {
+                if (opt.target && (opt.target.type === 'i-text' || opt.target.type === 'text')) {
+                    opt.target.exitEditing && opt.target.exitEditing();
+                    openTextModal(false);
+                }
+            });
+
+            // Override native Fabric IText double-click hidden textarea issue on Android
+            canvas.on('text:editing:entered', function(opt) {
+                if (opt.target) {
+                    opt.target.exitEditing();
+                    openTextModal(false);
+                }
+            });
+
+            // Add welcome text
+            const welcome = new fabric.IText('Img Strong', {
+                left: canvas.width / 2,
+                top: canvas.height / 2,
+                originX: 'center',
+                originY: 'center',
+                fontFamily: 'Cairo',
+                fill: '#00d4ff',
+                fontSize: 100,
+                fontWeight: 'bold',
+                textAlign: 'center',
+                editable: false
+            });
+            canvas.add(welcome);
+            canvas.setActiveObject(welcome);
+            canvas.renderAll();
+            saveState();
+        }
+
+        function setCanvasSize(w, h) {
+            if (!canvas) return;
+            const outer = document.getElementById('canvas-outer');
+            const maxW = Math.max(outer.clientWidth - 16, 200);
+            const maxH = Math.max(outer.clientHeight - 16, 200);
+            const scale = Math.min(maxW / w, maxH / h, 1);
+
+            canvas.setWidth(w);
+            canvas.setHeight(h);
+
+            const container = document.getElementById('canvas-container');
+            container.style.width = (w * scale) + 'px';
+            container.style.height = (h * scale) + 'px';
+            container.querySelectorAll('canvas').forEach(el => {
+                el.style.width = '100%';
+                el.style.height = '100%';
+            });
+            canvas.renderAll();
+        }
+
+        window.onload = initCanvas;
+        window.addEventListener('resize', () => {
+            if (canvas) setCanvasSize(canvas.width, canvas.height);
+        });
+
+        function showToast(msg) {
+            const t = document.getElementById('toast');
+            t.innerText = msg;
+            t.classList.remove('opacity-0');
+            setTimeout(() => t.classList.add('opacity-0'), 2000);
+        }
+
+        // ==========================================
+        // 2. RELIABLE ANDROID KEYBOARD TEXT MODAL
+        // ==========================================
+        function openTextModal(addNew) {
+            if (!canvas) return;
+            isAddingNewText = addNew;
+            const modal = document.getElementById('text-editor-modal');
+            const input = document.getElementById('modal-text-input');
+            const title = document.getElementById('text-modal-title');
+
+            if (addNew) {
+                title.innerHTML = '<i class="fa-solid fa-plus"></i> إضافة نص جديد';
+                input.value = '';
+            } else {
+                const obj = canvas.getActiveObject();
+                if (!obj || (obj.type !== 'i-text' && obj.type !== 'text')) {
+                    showToast('يرجى تحديد نص أولاً');
+                    return;
+                }
+                title.innerHTML = '<i class="fa-solid fa-pen-to-square"></i> تعديل النص';
+                input.value = obj.text || '';
+            }
+
+            modal.classList.remove('hidden');
+            // Focus with slight delay so Android keyboard reliably pops up
+            setTimeout(() => {
+                input.focus();
+                input.setSelectionRange(input.value.length, input.value.length);
+            }, 80);
+        }
+
+        function closeTextModal() {
+            document.getElementById('text-editor-modal').classList.add('hidden');
+            document.getElementById('modal-text-input').blur();
+        }
+
+        function confirmTextModal() {
+            const val = document.getElementById('modal-text-input').value.trim();
+            if (!val) {
+                showToast('اكتب نصاً أولاً');
+                return;
+            }
+            if (isAddingNewText) {
+                const t = new fabric.IText(val, {
+                    left: canvas.width / 2,
+                    top: canvas.height / 2,
+                    originX: 'center',
+                    originY: 'center',
+                    fontFamily: 'Cairo',
+                    fill: '#ffffff',
+                    fontSize: 78,
+                    fontWeight: 'bold',
+                    textAlign: 'center',
+                    direction: 'rtl',
+                    editable: false
+                });
+                canvas.add(t);
+                canvas.setActiveObject(t);
+                showToast('تمت إضافة النص');
+            } else {
+                const obj = canvas.getActiveObject();
+                if (obj && (obj.type === 'i-text' || obj.type === 'text')) {
+                    obj.set('text', val);
+                    showToast('تم تحديث النص');
+                }
+            }
+            canvas.renderAll();
+            saveState();
+            closeTextModal();
+        }
+
+        // ==========================================
+        // 3. HISTORY (UNDO / REDO) & BADGE
+        // ==========================================
+        function saveState() {
+            if (!canvas || isRestoring) return;
+            undoStack.push(JSON.stringify(canvas.toJSON()));
+            if (undoStack.length > 20) undoStack.shift();
+            redoStack = [];
+            updateLayersBadge();
+        }
+
+        function undoAction() {
+            if (!canvas || undoStack.length <= 1) return;
+            isRestoring = true;
+            redoStack.push(undoStack.pop());
+            canvas.loadFromJSON(undoStack[undoStack.length - 1], () => {
+                canvas.renderAll();
+                isRestoring = false;
+                updateLayersBadge();
+            });
+            showToast('تم التراجع');
+        }
+
+        function redoAction() {
+            if (!canvas || redoStack.length === 0) return;
+            isRestoring = true;
+            const state = redoStack.pop();
+            undoStack.push(state);
+            canvas.loadFromJSON(state, () => {
+                canvas.renderAll();
+                isRestoring = false;
+                updateLayersBadge();
+            });
+            showToast('تمت الإعادة');
+        }
+
+        function updateLayersBadge() {
+            if (!canvas) return;
+            document.getElementById('layers-badge').innerText = canvas.getObjects().length;
+        }
+
+        // ==========================================
+        // 4. TOP BAR UTILITIES
+        // ==========================================
+        function newProject() {
+            if (!canvas) return;
+            canvas.clear();
+            canvas.backgroundColor = '#161b22';
+            setCanvasSize(1080, 1080);
+            saveState();
+            showToast('تم إنشاء مشروع جديد');
+        }
+
+        function toggleGrid() {
+            document.getElementById('grid-layer').classList.toggle('hidden');
+            const b = document.getElementById('grid-btn');
+            b.classList.toggle('border-cyanMain');
+            b.classList.toggle('text-cyanMain');
+        }
+
+        function toggleZoomMode() {
+            document.getElementById('zoom-indicator').classList.toggle('hidden');
+        }
+        function adjustZoom(delta) {
+            currentZoom = Math.max(0.4, Math.min(2.4, currentZoom + delta));
+            document.getElementById('canvas-container').style.transform = `scale(${currentZoom})`;
+            document.getElementById('zoom-val').innerText = Math.round(currentZoom * 100) + '%';
+        }
+        function resetZoom() {
+            currentZoom = 1;
+            document.getElementById('canvas-container').style.transform = 'scale(1)';
+            document.getElementById('zoom-val').innerText = '100%';
+        }
+
+        // ==========================================
+        // 5. NAVIGATION & SUB-CONTROL HELPERS
+        // ==========================================
+        function switchMainTab(tabId, btn) {
+            if (tabId !== 'elements' && canvas && canvas.isDrawingMode) {
+                toggleBrushMode();
+            }
+            closeControlBox();
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById('panel-' + tabId).classList.remove('hidden');
+            document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+            btn.classList.add('active');
+        }
+
+        function openControlBox(html) {
+            document.getElementById('control-content').innerHTML = html;
+            document.getElementById('control-box').classList.remove('hidden');
+        }
+        function closeControlBox() {
+            document.getElementById('control-box').classList.add('hidden');
+        }
+
+        function getActiveProp(prop, fallback) {
+            const obj = canvas && canvas.getActiveObject();
+            return obj && obj[prop] !== undefined ? obj[prop] : fallback;
+        }
+        function setActiveProp(prop, val) {
+            const obj = canvas && canvas.getActiveObject();
+            if (!obj) { showToast('يرجى تحديد عنصر أولاً'); return; }
+            obj.set(prop, val);
+            canvas.renderAll();
+        }
+        function setActiveTextProp(prop, val) {
+            const obj = canvas && canvas.getActiveObject();
+            if (!obj || (obj.type !== 'i-text' && obj.type !== 'text')) {
+                showToast('يرجى تحديد نص أولاً');
+                return;
+            }
+            obj.set(prop, val);
+            canvas.renderAll();
+        }
+
+        function openSliderControl(label, min, max, val, onChange, step = 1) {
+            openControlBox(`
+                <div class="flex flex-col gap-1 text-xs">
+                    <div class="flex justify-between"><span class="text-cyanSky font-bold">${label}</span><span id="sl-val">${val}</span></div>
+                    <input type="range" min="${min}" max="${max}" step="${step}" value="${val}" class="w-full" id="dyn-slider">
+                </div>
+            `);
+            document.getElementById('dyn-slider').addEventListener('input', e => {
+                document.getElementById('sl-val').innerText = e.target.value;
+                onChange(e.target.value);
+            });
+        }
+
+        function openColorControl(label, onChange) {
+            const presets = ['#ffffff', '#000000', '#00d4ff', '#38bdf8', '#facc15', '#fb923c', '#ef4444', '#a855f7', '#22c55e'];
+            window._applyCol = onChange;
+            const dots = presets.map(c => `<button onclick="document.getElementById('dyn-color').value='${c}'; window._applyCol('${c}')" class="w-7 h-7 rounded-full border border-white/20 shrink-0" style="background:${c}"></button>`).join('');
+            openControlBox(`
+                <div class="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                    <span class="text-[11px] font-bold text-cyanSky shrink-0">${label}:</span>
+                    <input type="color" id="dyn-color" value="#00d4ff" onchange="window._applyCol(this.value)" class="w-8 h-8 rounded bg-transparent border border-borderCol shrink-0">
+                    ${dots}
+                </div>
+            `);
+        }
+
+        // ==========================================
+        // 6. TAB 1: TEXT CONTROLS
+        // ==========================================
+        function openFontControl() {
+            const fonts = [
+                { name: 'كايرو', val: 'Cairo' },
+                { name: 'تجوال', val: 'Tajawal' },
+                { name: 'أميري', val: 'Amiri' },
+                { name: 'لالزار', val: 'Lalezar' },
+                { name: 'تشانغا', val: 'Changa' }
+            ];
+            openControlBox(`
+                <div class="flex gap-2 overflow-x-auto no-scrollbar">
+                    ${fonts.map(f => `<button onclick="setActiveTextProp('fontFamily', '${f.val}')" class="px-3 py-1.5 bg-bgPanel border border-borderCol hover:border-cyanMain rounded-lg text-sm shrink-0" style="font-family:'${f.val}'">${f.name}</button>`).join('')}
+                </div>
+            `);
+        }
+
+        function openStrokeControl() {
+            openControlBox(`
+                <div class="flex items-center gap-3 text-xs">
+                    <input type="color" value="#000000" onchange="setActiveProp('stroke', this.value)" class="w-8 h-8 rounded bg-transparent border border-borderCol">
+                    <input type="range" min="0" max="15" value="2" class="flex-1" oninput="setActiveProp('strokeWidth', parseInt(this.value))">
+                    <span class="text-cyanSky">الحد</span>
+                </div>
+            `);
+        }
+
+        function openShadowControl() {
+            openControlBox(`
+                <div class="flex items-center gap-2 justify-center text-xs">
+                    <button onclick="setShadow('rgba(0,0,0,0.85)', 18, 6, 6)" class="px-3 py-1.5 bg-bgPanel border border-borderCol rounded-lg">ظل داكن</button>
+                    <button onclick="setShadow('rgba(0,212,255,0.85)', 25, 0, 0)" class="px-3 py-1.5 bg-bgPanel border border-cyanMain rounded-lg text-cyanMain">توهج سمائي</button>
+                    <button onclick="setActiveProp('shadow', null)" class="px-3 py-1.5 bg-bgPanel border border-red-500/40 rounded-lg text-red-400">إزالة</button>
+                </div>
+            `);
+        }
+        function setShadow(color, blur, ox, oy) {
+            const obj = canvas && canvas.getActiveObject();
+            if (!obj) return;
+            obj.set('shadow', new fabric.Shadow({ color, blur, offsetX: ox, offsetY: oy }));
+            canvas.renderAll();
+        }
+
+        // ==========================================
+        // 7. TAB 2: ELEMENTS & BRUSH
+        // ==========================================
+        function importOverlayImage(e) {
+            const file = e.target.files[0];
+            if (!file || !canvas) return;
+            const reader = new FileReader();
+            reader.onload = f => {
+                fabric.Image.fromURL(f.target.result, img => {
+                    img.scaleToWidth(canvas.width * 0.45);
+                    img.set({ left: canvas.width / 2, top: canvas.height / 2, originX: 'center', originY: 'center' });
+                    canvas.add(img);
+                    canvas.setActiveObject(img);
+                    canvas.renderAll();
+                    showToast('تمت إضافة الصورة');
+                });
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+
+        function openShapesControl() {
+            openControlBox(`
+                <div class="flex gap-2 overflow-x-auto no-scrollbar">
+                    <button onclick="addShape('rect')" class="px-3 py-1.5 bg-bgPanel border border-borderCol rounded-lg text-xs">⬛ مربع</button>
+                    <button onclick="addShape('circle')" class="px-3 py-1.5 bg-bgPanel border border-borderCol rounded-lg text-xs">⚪ دائرة</button>
+                    <button onclick="addShape('triangle')" class="px-3 py-1.5 bg-bgPanel border border-borderCol rounded-lg text-xs">🔺 مثلث</button>
+                    <button onclick="addShape('star')" class="px-3 py-1.5 bg-bgPanel border border-borderCol rounded-lg text-xs">⭐ نجمة</button>
+                </div>
+            `);
+        }
+        function addShape(type) {
+            if (!canvas) return;
+            const opts = { left: canvas.width/2, top: canvas.height/2, originX:'center', originY:'center', fill:'#00d4ff', stroke:'#ffffff', strokeWidth:4 };
+            let obj;
+            if (type === 'rect') obj = new fabric.Rect({ ...opts, width: 240, height: 240, rx: 16, ry: 16 });
+            if (type === 'circle') obj = new fabric.Circle({ ...opts, radius: 130 });
+            if (type === 'triangle') obj = new fabric.Triangle({ ...opts, width: 250, height: 220 });
+            if (type === 'star') obj = new fabric.Text('★', { ...opts, fontSize: 220, strokeWidth: 2, editable: false });
+            if (obj) { canvas.add(obj); canvas.setActiveObject(obj); canvas.renderAll(); }
+        }
+
+        function openEmojiControl() {
+            const list = ['🔥','❤️','✨','👑','⭐','🎯','🚀','💯','🌹','⚡','✅','🎬'];
+            openControlBox(`<div class="flex gap-2 overflow-x-auto no-scrollbar text-2xl">${list.map(e => `<button onclick="addEmoji('${e}')" class="px-2 py-1 bg-bgPanel rounded-lg">${e}</button>`).join('')}</div>`);
+        }
+        function addEmoji(e) {
+            const t = new fabric.Text(e, { left: canvas.width/2, top: canvas.height/2, originX:'center', originY:'center', fontSize: 130, editable: false });
+            canvas.add(t); canvas.setActiveObject(t); canvas.renderAll();
+        }
+
+        function toggleBrushMode() {
+            if (!canvas) return;
+            canvas.isDrawingMode = !canvas.isDrawingMode;
+            const btn = document.getElementById('brush-toggle-btn');
+            if (canvas.isDrawingMode) {
+                btn.classList.add('border-cyanMain', 'text-cyanMain');
+                canvas.freeDrawingBrush.color = '#00d4ff';
+                canvas.freeDrawingBrush.width = 12;
+                showToast('وضع الرسم الحر مفعل');
+            } else {
+                btn.classList.remove('border-cyanMain', 'text-cyanMain');
+                showToast('تم إيقاف الرسم');
+            }
+        }
+        function openBrushControl() {
+            openControlBox(`
+                <div class="flex items-center gap-3 text-xs">
+                    <input type="color" value="#00d4ff" onchange="canvas.freeDrawingBrush.color=this.value" class="w-8 h-8 rounded bg-transparent border border-borderCol">
+                    <input type="range" min="2" max="60" value="12" class="flex-1" oninput="canvas.freeDrawingBrush.width=parseInt(this.value)">
+                    <span class="text-cyanSky">السمك</span>
+                </div>
+            `);
+        }
+
+        // ==========================================
+        // 8. TAB 3: BACKGROUND
+        // ==========================================
+        function setCanvasBgColor(color) {
+            if (!canvas) return;
+            canvas.backgroundImage = null;
+            canvas.backgroundColor = color;
+            canvas.renderAll();
+        }
+        function setTransparentBg() {
+            if (!canvas) return;
+            canvas.backgroundImage = null;
+            canvas.backgroundColor = 'transparent';
+            canvas.renderAll();
+            showToast('الخلفية شفافة الآن (PNG)');
+        }
+        function openSizePresetsControl() {
+            openControlBox(`
+                <div class="flex gap-2 overflow-x-auto no-scrollbar text-xs">
+                    <button onclick="setCanvasSize(1080,1080)" class="px-3 py-1.5 bg-bgPanel border border-borderCol rounded-lg shrink-0">1:1 مربع</button>
+                    <button onclick="setCanvasSize(1280,720)" class="px-3 py-1.5 bg-bgPanel border border-borderCol rounded-lg shrink-0">16:9 عرضي</button>
+                    <button onclick="setCanvasSize(1080,1920)" class="px-3 py-1.5 bg-bgPanel border border-borderCol rounded-lg shrink-0">9:16 ستوري</button>
+                    <button onclick="setCanvasSize(1080,1350)" class="px-3 py-1.5 bg-bgPanel border border-borderCol rounded-lg shrink-0">4:5 بوست</button>
+                </div>
+            `);
+        }
+        function importBackgroundImage(e) {
+            const file = e.target.files[0];
+            if (!file || !canvas) return;
+            const reader = new FileReader();
+            reader.onload = f => {
+                fabric.Image.fromURL(f.target.result, img => {
+                    canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas), {
+                        scaleX: canvas.width / img.width,
+                        scaleY: canvas.height / img.height
+                    });
+                    showToast('تم تعيين الخلفية');
+                });
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        }
+        function openBgRemoverHelper() {
+            openControlBox(`
+                <div class="flex items-center gap-2 text-[11px]">
+                    <input type="color" id="rm-col" value="#ffffff" class="w-8 h-8 rounded bg-transparent border border-borderCol shrink-0">
+                    <input type="range" id="rm-dist" min="0.05" max="0.5" step="0.02" value="0.18" class="flex-1">
+                    <button onclick="applyRemoveBg()" class="px-2.5 py-1.5 bg-cyanMain text-bgMain font-bold rounded-lg shrink-0">مسح اللون</button>
+                </div>
+            `);
+            showToast('اختر لون الخلفية المراد مسحه من الصورة المحددة');
+        }
+        function applyRemoveBg() {
+            const obj = canvas && canvas.getActiveObject();
+            if (!obj || obj.type !== 'image') {
+                showToast('حدد صورة أولاً (حذف الخلفية الذكي يحتاج اتصال بالإنترنت)');
+                return;
+            }
+            const color = document.getElementById('rm-col').value;
+            const dist = parseFloat(document.getElementById('rm-dist').value);
+            obj.filters.push(new fabric.Image.filters.RemoveColor({ color, distance: dist }));
+            obj.applyFilters();
+            canvas.renderAll();
+            showToast('تم حذف اللون المحدد');
+        }
+
+        // ==========================================
+        // 9. TAB 4: 10 WORKING FILTERS
+        // ==========================================
+        function applyPresetFilter(id) {
+            const obj = canvas && canvas.getActiveObject();
+            if (!obj || obj.type !== 'image') return showToast('يرجى تحديد صورة أولاً');
+            const f = fabric.Image.filters;
+            obj.filters = [];
+            if (id === 'gray') obj.filters.push(new f.Grayscale());
+            if (id === 'sepia') obj.filters.push(new f.Sepia());
+            if (id === 'vintage') obj.filters.push(new f.Vintage());
+            if (id === 'invert') obj.filters.push(new f.Invert());
+            if (id === 'warm') obj.filters.push(new f.BlendColor({ color: '#ff8c00', mode: 'multiply', alpha: 0.22 }));
+            if (id === 'cool') obj.filters.push(new f.BlendColor({ color: '#00d4ff', mode: 'multiply', alpha: 0.22 }));
+            obj.applyFilters();
+            canvas.renderAll();
+            showToast('تم تطبيق الفلتر');
+        }
+        function openImageAdjust(type, label, min, max, def) {
+            const obj = canvas && canvas.getActiveObject();
+            if (!obj || obj.type !== 'image') return showToast('يرجى تحديد صورة أولاً');
+            openSliderControl(label, min, max, def, v => {
+                const val = parseFloat(v);
+                const f = fabric.Image.filters;
+                obj.filters = obj.filters.filter(fl => !fl.__adjType || fl.__adjType !== type);
+                let newF = null;
+                if (type === 'brightness') newF = new f.Brightness({ brightness: val });
+                if (type === 'contrast') newF = new f.Contrast({ contrast: val });
+                if (type === 'saturation') newF = new f.Saturation({ saturation: val });
+                if (type === 'blur') newF = new f.Blur({ blur: val });
+                if (newF) { newF.__adjType = type; obj.filters.push(newF); }
+                obj.applyFilters();
+                canvas.renderAll();
+            }, 0.05);
+        }
+
+        // ==========================================
+        // 10. TAB 5: TEMPLATES
+        // ==========================================
+        function loadTemplate(type) {
+            if (!canvas) return;
+            canvas.clear();
+            if (type === 'thumbnail') {
+                setCanvasSize(1280, 720);
+                canvas.backgroundColor = '#0d1117';
+                canvas.add(new fabric.IText('عنوان احترافي', { left: 640, top: 310, originX:'center', originY:'center', fontFamily:'Lalezar', fontSize:115, fill:'#00d4ff', stroke:'#000', strokeWidth:5, editable:false }));
+                canvas.add(new fabric.IText('Img Strong 2027', { left: 640, top: 450, originX:'center', originY:'center', fontFamily:'Cairo', fontSize:50, fontWeight:'bold', fill:'#fff', backgroundColor:'#0284c7', padding:14, editable:false }));
+            } else if (type === 'quote') {
+                setCanvasSize(1080, 1080);
+                canvas.backgroundColor = '#161b22';
+                canvas.add(new fabric.IText('« الإبداع لا يتوقف\nابدأ الآن »', { left: 540, top: 500, originX:'center', originY:'center', fontFamily:'Amiri', fontSize:88, fill:'#fff', textAlign:'center', editable:false }));
+                canvas.add(new fabric.IText('Img Strong', { left: 540, top: 710, originX:'center', originY:'center', fontFamily:'Cairo', fontSize:42, fill:'#00d4ff', editable:false }));
+            } else if (type === 'story') {
+                setCanvasSize(1080, 1920);
+                canvas.backgroundColor = '#0d1117';
+                canvas.add(new fabric.IText('تصميم ستوري', { left: 540, top: 880, originX:'center', originY:'center', fontFamily:'Changa', fontSize:96, fontWeight:'bold', fill:'#38bdf8', editable:false }));
+            } else if (type === 'post45') {
+                setCanvasSize(1080, 1350);
+                canvas.backgroundColor = '#0d1117';
+                canvas.add(new fabric.IText('منشور مميز', { left: 540, top: 675, originX:'center', originY:'center', fontFamily:'Tajawal', fontSize:94, fontWeight:'bold', fill:'#00d4ff', editable:false }));
+            }
+            canvas.renderAll();
+            saveState();
+            showToast('تم تحميل القالب');
+        }
+
+        // ==========================================
+        // 11. OBJECT ACTIONS & LAYERS MANAGER
+        // ==========================================
+        function duplicateSelected() {
+            const obj = canvas && canvas.getActiveObject();
+            if (!obj) return;
+            obj.clone(c => {
+                c.set({ left: obj.left + 30, top: obj.top + 30 });
+                canvas.add(c); canvas.setActiveObject(c); canvas.renderAll();
+            });
+        }
+        function rotateSelected(deg) {
+            const obj = canvas && canvas.getActiveObject();
+            if (obj) { obj.rotate((obj.angle || 0) + deg); canvas.renderAll(); }
+        }
+        function bringForward() {
+            const obj = canvas && canvas.getActiveObject();
+            if (obj) { canvas.bringForward(obj); canvas.renderAll(); }
+        }
+        function sendBackward() {
+            const obj = canvas && canvas.getActiveObject();
+            if (obj) { canvas.sendBackwards(obj); canvas.renderAll(); }
+        }
+        function deleteSelected() {
+            const obj = canvas && canvas.getActiveObject();
+            if (obj) { canvas.remove(obj); canvas.discardActiveObject(); canvas.renderAll(); }
+        }
+
+        function toggleLayersModal(show) {
+            const m = document.getElementById('layers-modal');
+            if (show) { renderLayersList(); m.classList.remove('hidden'); }
+            else m.classList.add('hidden');
+        }
+        function renderLayersList() {
+            const list = document.getElementById('layers-list');
+            if (!canvas) return;
+            const objs = [...canvas.getObjects()].reverse();
+            if (objs.length === 0) {
+                list.innerHTML = '<p class="text-center text-xs text-gray-500 py-6">لا توجد طبقات حالياً</p>';
+                return;
+            }
+            list.innerHTML = '';
+            objs.forEach((obj, i) => {
+                const idx = canvas.getObjects().length - 1 - i;
+                const label = (obj.type === 'i-text' || obj.type === 'text') ? obj.text.slice(0, 18) : (obj.type === 'image' ? 'صورة' : 'شكل');
+                const row = document.createElement('div');
+                row.className = 'flex items-center justify-between bg-bgCard border border-borderCol rounded-xl px-3 py-2 text-xs';
+                row.innerHTML = `
+                    <div class="flex items-center gap-2 truncate flex-1 cursor-pointer" onclick="selectLayer(${idx})">
+                        <i class="fa-solid ${obj.type === 'image' ? 'fa-image' : (obj.text ? 'fa-font' : 'fa-shapes')} text-cyanSky"></i>
+                        <span class="truncate">${label}</span>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                        <button onclick="layerMove(${idx}, 1)" class="w-7 h-7 rounded bg-bgPanel text-gray-300"><i class="fa-solid fa-arrow-up"></i></button>
+                        <button onclick="layerMove(${idx}, -1)" class="w-7 h-7 rounded bg-bgPanel text-gray-300"><i class="fa-solid fa-arrow-down"></i></button>
+                        <button onclick="toggleLayerVis(${idx})" class="w-7 h-7 rounded bg-bgPanel text-gray-300"><i class="fa-solid ${obj.visible ? 'fa-eye' : 'fa-eye-slash text-gray-600'}"></i></button>
+                        <button onclick="toggleLayerLock(${idx})" class="w-7 h-7 rounded bg-bgPanel text-gray-300"><i class="fa-solid ${obj.selectable ? 'fa-lock-open' : 'fa-lock text-cyanMain'}"></i></button>
+                        <button onclick="deleteLayer(${idx})" class="w-7 h-7 rounded bg-bgPanel text-red-400"><i class="fa-solid fa-trash"></i></button>
+                    </div>
+                `;
+                list.appendChild(row);
+            });
+        }
+        function selectLayer(idx) {
+            const obj = canvas.item(idx);
+            if (obj && obj.selectable) { canvas.setActiveObject(obj); canvas.renderAll(); toggleLayersModal(false); }
+        }
+        function layerMove(idx, dir) {
+            const obj = canvas.item(idx);
+            if (!obj) return;
+            if (dir > 0) canvas.bringForward(obj); else canvas.sendBackwards(obj);
+            canvas.renderAll(); renderLayersList();
+        }
+        function toggleLayerVis(idx) {
+            const obj = canvas.item(idx);
+            if (obj) { obj.visible = !obj.visible; canvas.renderAll(); renderLayersList(); }
+        }
+        function toggleLayerLock(idx) {
+            const obj = canvas.item(idx);
+            if (obj) { obj.selectable = !obj.selectable; obj.evented = obj.selectable; canvas.renderAll(); renderLayersList(); }
+        }
+        function deleteLayer(idx) {
+            const obj = canvas.item(idx);
+            if (obj) { canvas.remove(obj); canvas.renderAll(); renderLayersList(); }
+        }
+
+        // ==========================================
+        // 12. EXPORT 4K
+        // ==========================================
+        function openExportModal() {
+            document.getElementById('export-modal').classList.remove('hidden');
+        }
+        function executeExport() {
+            if (!canvas) return;
+            canvas.discardActiveObject();
+            canvas.renderAll();
+            const format = document.getElementById('export-format').value;
+            const multiplier = parseInt(document.getElementById('export-scale').value, 10);
+            const dataURL = canvas.toDataURL({ format, quality: 1, multiplier });
+            const a = document.createElement('a');
+            a.download = `img-strong-${Date.now()}.${format === 'jpeg' ? 'jpg' : 'png'}`;
+            a.href = dataURL;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            document.getElementById('export-modal').classList.add('hidden');
+            showToast('تم حفظ الصورة بنجاح!');
+        }
+    </script>
+</body>
+</html>
+```
